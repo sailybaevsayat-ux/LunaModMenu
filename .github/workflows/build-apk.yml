@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout project
         uses: actions/checkout@v4
 
       - name: Install Java
@@ -24,28 +24,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0
-
-      - name: Accept Android licenses
-        shell: bash
-        run: |
-          yes | sdkmanager --licenses || true
 
       - name: Build APK
+        working-directory: ./LunaModMenuCloudBuild
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: LUNA-Android-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: LunaModMenuCloudBuild/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
