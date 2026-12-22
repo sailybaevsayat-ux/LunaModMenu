@@ -25,11 +25,20 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''
 
-      - name: Install SDK packages
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses
+
+      - name: Install Android SDK
         run: |
           sdkmanager --install \
             "platform-tools" \
@@ -40,24 +49,21 @@ jobs:
         id: project
         shell: bash
         run: |
-          echo "Searching for Gradle project..."
-
           FILE=$(find . -type f \
             \( -name "settings.gradle" -o -name "settings.gradle.kts" \) \
             -not -path "*/.gradle/*" \
             | head -n 1)
 
           if [ -z "$FILE" ]; then
-            echo "ERROR: settings.gradle not found"
+            echo "ERROR: Gradle project not found"
             find . -maxdepth 4 -type f
             exit 1
           fi
 
           DIR=$(dirname "$FILE")
-
           echo "project_dir=$DIR" >> "$GITHUB_OUTPUT"
 
-          echo "Found project: $DIR"
+          echo "Project found: $DIR"
 
       - name: Build APK
         working-directory: ${{ steps.project.outputs.project_dir }}
