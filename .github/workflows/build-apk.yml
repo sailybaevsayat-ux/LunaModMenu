@@ -25,39 +25,47 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: ''
-
-      - name: Accept SDK licenses
-        shell: bash
-        run: |
-          mkdir -p "$ANDROID_HOME/licenses"
-
-          echo "8933bad161af4178b1185d1a37fbf41ea5269c55" \
-            > "$ANDROID_HOME/licenses/android-sdk-license"
-
-          echo "84831b9409646a918e30573bab4c9c91346d8abd" \
-            >> "$ANDROID_HOME/licenses/android-sdk-license"
 
       - name: Install SDK packages
         run: |
-          sdkmanager \
+          sdkmanager --install \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
 
+      - name: Locate Android project
+        id: project
+        shell: bash
+        run: |
+          echo "Searching for Gradle project..."
+
+          FILE=$(find . -type f \
+            \( -name "settings.gradle" -o -name "settings.gradle.kts" \) \
+            -not -path "*/.gradle/*" \
+            | head -n 1)
+
+          if [ -z "$FILE" ]; then
+            echo "ERROR: settings.gradle not found"
+            find . -maxdepth 4 -type f
+            exit 1
+          fi
+
+          DIR=$(dirname "$FILE")
+
+          echo "project_dir=$DIR" >> "$GITHUB_OUTPUT"
+
+          echo "Found project: $DIR"
+
       - name: Build APK
-        working-directory: ./LunaModMenuCloudBuild
+        working-directory: ${{ steps.project.outputs.project_dir }}
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: LUNA-Android-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
